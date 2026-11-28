@@ -162,3 +162,6 @@ knowledge/manager-confirmations.md
 # Local Pulse audit output (questions, answers and verdicts, including CSV
 # question text). Internal; never committed.
 /pulse-audit/
+
+# Embedded dev database (ACEVA_LOCAL_DB=1) — never commit
+.local-db/

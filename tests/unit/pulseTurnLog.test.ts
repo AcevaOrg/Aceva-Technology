@@ -241,6 +241,7 @@ describe("database isolation, proven against a mocked driver", () => {
       expect(sqlMock.mock.calls.length).toBeGreaterThanOrEqual(2);
     } finally {
       vi.unstubAllEnvs();
+      clearEnvCache();
     }
   });
 
@@ -271,6 +272,7 @@ describe("database isolation, proven against a mocked driver", () => {
       expect(text).toContain("session");
     } finally {
       vi.unstubAllEnvs();
+      clearEnvCache();
     }
   });
 });
