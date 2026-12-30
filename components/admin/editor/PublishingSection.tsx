@@ -166,7 +166,7 @@ function PublishingSectionImpl({
           checked={allowView}
           onChange={setView}
           label="Allow public view"
-          hint="Visitors can open the document file in their browser from the listing and the verify page."
+          hint="Visitors can read the document in their browser from the listing and the verify page."
         />
         {errors.allowView ? <InlineError message={errors.allowView} /> : null}
       </div>
@@ -180,7 +180,7 @@ function PublishingSectionImpl({
           label="Allow public download"
           hint={
             allowView
-              ? "Visitors also get a Download button to keep a copy. Leave it off for view-only. A browser's own viewer can still save what it shows, so this discourages copying rather than preventing it."
+              ? "Visitors also get a Download button to keep a copy. Leave it off for view-only: visitors then see pictures of the pages, and the original file is never sent to them. A screenshot is still possible."
               : "Turn on public view first: a file visitors cannot open cannot be downloaded."
           }
         />

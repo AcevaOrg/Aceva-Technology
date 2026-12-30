@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { PublicDocument } from "@/lib/documents/public";
 import { ROUTES } from "@/lib/nav";
-import { fileHref, fileKindLabel, formatBytes } from "./format";
+import { fileHref, fileKindLabel, formatBytes, viewHref } from "./format";
 import styles from "./documents.module.css";
 
 function ExternalGlyph({ size = 13 }: { size?: number }) {
@@ -64,7 +64,7 @@ export default function DocumentActions({ doc, compact = false, stacked = false 
       <div className={styles.actionRow} data-stack={stacked ? "" : undefined}>
         <a
           className={`${styles.actPill} ${styles.actPillPrimary}`}
-          href={fileHref(doc.id, "primary")}
+          href={viewHref(doc)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={viewLabel}
@@ -95,7 +95,7 @@ export default function DocumentActions({ doc, compact = false, stacked = false 
 
   return (
     <div className={styles.actions}>
-      <a className={`${styles.act} ${styles.actPrimary}`} href={fileHref(doc.id, "primary")} target="_blank" rel="noopener noreferrer" aria-label={viewLabel}>
+      <a className={`${styles.act} ${styles.actPrimary}`} href={viewHref(doc)} target="_blank" rel="noopener noreferrer" aria-label={viewLabel}>
         View <ExternalGlyph />
       </a>
       {doc.canDownload ? (

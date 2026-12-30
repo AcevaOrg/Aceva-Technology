@@ -1,7 +1,7 @@
 import { CATEGORIES, optionLabel } from "@/lib/documents/categories";
 import type { PublicDocument } from "@/lib/documents/public";
 import type { DocumentCategory, FieldValue, FileRole } from "@/lib/documents/types";
-import { ROUTES } from "@/lib/nav";
+import { ROUTES, viewerRoute } from "@/lib/nav";
 import { CONTACT_EMAIL } from "@/lib/social";
 import { parseHttpUrl } from "@/lib/documents/validate";
 
@@ -94,6 +94,17 @@ export function fileHref(id: string, role: FileRole, options: { code?: string | 
   if (options.code) params.push(`code=${encodeURIComponent(options.code)}`);
   if (options.download) params.push("download=1");
   return `/api/documents/${encodeURIComponent(id)}/file?${params.join("&")}`;
+}
+
+/** Where "View" leads: the file itself when it may be downloaded, otherwise the reader that shows pictures of its pages. */
+export function viewHref(doc: { id: string; canDownload: boolean }, code?: string | null): string {
+  return doc.canDownload ? fileHref(doc.id, "primary", { code }) : viewerRoute(doc.id, code);
+}
+
+/** One page of a document as a picture, for the viewer. */
+export function pageImageHref(id: string, page: number, code: string | null): string {
+  const query = code ? `&code=${encodeURIComponent(code)}` : "";
+  return `/api/documents/${encodeURIComponent(id)}/page?page=${page}${query}`;
 }
 
 /**

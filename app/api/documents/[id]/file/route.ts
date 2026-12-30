@@ -11,6 +11,7 @@ import {
   clientIpFromHeaders,
   fileCacheControl,
   fileSecurityHeaders,
+  isPageVisit,
   parseFileRole,
   servableContentType,
   wantsDownload,
@@ -18,6 +19,7 @@ import {
 import { contentDisposition } from "@/lib/documents/files";
 import { getDocument, getFile, isDocumentId } from "@/lib/documents/store";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { viewerRoute } from "@/lib/nav";
 
 /**
  * GET /api/documents/[id]/file?role=primary|photo&code=<optional>&download=1
@@ -25,6 +27,9 @@ import { checkRateLimit } from "@/lib/rateLimit";
  * Serves a stored file to the public, or to an admin for any record. Every refusal is the same
  * 404: a malformed id, an unknown id, a draft, a private record, a wrong code and a disabled
  * download are indistinguishable from outside, so this URL cannot be used to find out what exists.
+ *
+ * A view-only document is never served from here to the public, inline or otherwise: its pages are shown as pictures
+ * by the viewer. Someone who opens an old link to the file in a tab is sent to that viewer.
  */
 export const dynamic = "force-dynamic";
 
@@ -65,11 +70,18 @@ async function serveFile(request: Request, requestId: string, params: Promise<{ 
     const record = await getDocument(id);
     if (!record) throw NOT_FOUND();
 
-    const decision = canAccessFile({ record, role, code, isAdmin, download });
-    if (!decision.allowed) throw NOT_FOUND();
+    const decision = canAccessFile({ record, role, code, isAdmin });
+    if (!decision.allowed) {
+      const viewable = decision.reason === "download_off" && !download && isPageVisit(request.headers);
+      if (!viewable) throw NOT_FOUND();
+      return new Response(null, {
+        status: 307,
+        headers: { ...fileSecurityHeaders(), Location: viewerRoute(id, code), "Cache-Control": "private, no-store" },
+      });
+    }
 
     // A shared cache must only ever hold what an anonymous visitor could have fetched.
-    const visitorDecision = isAdmin ? canAccessFile({ record, role, code, isAdmin: false, download }) : decision;
+    const visitorDecision = isAdmin ? canAccessFile({ record, role, code, isAdmin: false }) : decision;
     cacheControl = fileCacheControl(record, visitorDecision.allowed);
 
     file = await getFile(id, role);
