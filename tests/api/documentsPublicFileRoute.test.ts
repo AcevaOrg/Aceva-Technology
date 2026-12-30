@@ -426,18 +426,43 @@ describe("stored records stay what the privacy rules assume", () => {
 });
 
 /* ------------------------------------------------------------------ *
- * View-only: shown in the browser, never offered as a download         *
+ * View-only: the file never leaves; a visit is sent to the viewer      *
  * ------------------------------------------------------------------ */
 
 describe("GET /api/documents/[id]/file: view-only files", () => {
   const viewOnly = () => seed("certification", { allowDownload: false, allowView: true });
 
-  it("shows a view-only file in the browser, inline", async () => {
-    const { record, primary } = await viewOnly();
-    const response = await ask(record.id);
-    expect(response.status).toBe(200);
-    expect(Buffer.from(await response.arrayBuffer()).equals(primary.bytes)).toBe(true);
-    expect(response.headers.get("content-disposition")).toMatch(/^inline;/);
+  it("never sends the file, however it is asked for", async () => {
+    const { record } = await viewOnly();
+    const code = record.verificationCode as string;
+    for (const query of ["", "role=primary", "download=0", "download=1", `code=${code}`, `code=${code}&download=1`]) {
+      const headers: Array<Record<string, string>> = [{}, { accept: "text/html" }, { "sec-fetch-dest": "document" }, { "sec-fetch-dest": "embed" }, { range: "bytes=0-99" }];
+      for (const header of headers) {
+        const response = await ask(record.id, query, header);
+        expect([307, 404], query).toContain(response.status);
+        expect(await response.text(), query).not.toContain("%PDF");
+      }
+    }
+  });
+
+  it("sends someone who opens an old link in a tab to the viewer, keeping the code", async () => {
+    const { record } = await viewOnly();
+    const visit = { "sec-fetch-dest": "document" };
+    const plain = await ask(record.id, "role=primary", visit);
+    expect(plain.status).toBe(307);
+    expect(plain.headers.get("location")).toBe(`/documents/view/${record.id}`);
+    expect(plain.headers.get("cache-control")).toBe("private, no-store");
+    const coded = await ask(record.id, `code=${record.verificationCode}`, visit);
+    expect(coded.headers.get("location")).toBe(`/documents/view/${record.id}?code=${record.verificationCode}`);
+    expect((await ask(record.id, "download=1", visit)).status).toBe(404);
+  });
+
+  it("does not redirect for a record the visitor may not see", async () => {
+    const visit = { "sec-fetch-dest": "document" };
+    const unlisted = await seed("experience_letter", { visibility: "unlisted", allowDownload: false, allowView: true });
+    const draft = await seed("certification", { status: "draft", allowDownload: false, allowView: true });
+    expect((await ask(unlisted.record.id, "", visit)).status).toBe(404);
+    expect((await ask(draft.record.id, "", visit)).status).toBe(404);
   });
 
   it("refuses the same file as a download, with the very same 404 as any other refusal", async () => {

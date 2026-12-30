@@ -27,7 +27,7 @@ export type FileAccessDenial =
   | "hidden" // draft, archived, private, unlisted without the code, or a personal record without consent
   | "revoked"
   | "not_shared" // primary file, but the admin allowed the public neither to view nor to download it
-  | "download_off" // viewable, but a download was asked for and the admin did not allow public download
+  | "download_off" // viewable as page pictures only: the admin did not allow public download, so the file itself is refused
   | "photo_hidden"; // photo exists but the record does not opt in to showing it
 
 export type FileAccessDecision = { allowed: true; via: FileAccessVia } | { allowed: false; reason: FileAccessDenial };
@@ -37,8 +37,11 @@ export interface FileAccessRequest {
   role: FileRole;
   /** The `code` query value as received (any spelling). Ignored unless it matches the record's code. */
   code?: string | null;
-  /** The request asks for the file as a download (an attachment), not for it to be shown in the browser. */
-  download?: boolean;
+  /**
+   * The answer will be pictures of the pages, not the stored file. Only this form is open to visitors for a view-only
+   * document: a file sent "inline" is still a file, and every browser's PDF viewer has a save button.
+   */
+  asPages?: boolean;
   /** True only when the caller has already verified an admin session. Anything else is a visitor. */
   isAdmin?: boolean;
   /** Injectable clock for the expiry maths inside `toPublicDocument`. */
@@ -68,8 +71,8 @@ export function matchesVerificationCode(stored: string | null, supplied: unknown
  *    record's own code is a "verify" lookup (public and unlisted records resolve, a personal record
  *    needs no listing consent because its holder is shown on the page anyway); presenting nothing,
  *    or the wrong code, is a "listing" view (public records only, personal ones only with consent).
- *  - The primary file additionally needs the admin to allow viewing or downloading it, and a request for it as a
- *    download needs `allowDownload` (view-only files are shown, never offered as an attachment). The photo needs
+ *  - The primary file additionally needs the admin to allow download. With view alone, only pictures of its pages
+ *    (`asPages`) are given out, never the file, whether it is asked for inline or as an attachment. The photo needs
  *    the record's own opt-in.
  *  - Draft, archived, private and revoked records never yield a file.
  */
@@ -88,7 +91,7 @@ export function canAccessFile(request: FileAccessRequest): FileAccessDecision {
 
   if (role === "primary") {
     if (!projected.hasFile) return { allowed: false, reason: "not_shared" };
-    if (request.download === true && !projected.canDownload) return { allowed: false, reason: "download_off" };
+    if (request.asPages !== true && !projected.canDownload) return { allowed: false, reason: "download_off" };
     return { allowed: true, via: codeMatches ? "code" : "public" };
   }
   return projected.hasPhoto ? { allowed: true, via: codeMatches ? "code" : "public" } : { allowed: false, reason: "photo_hidden" };
@@ -107,6 +110,21 @@ export function parseFileRole(value: string | null): FileRole | null {
 /** `?download=1` (or `true`) asks for an attachment; everything else is shown inline. */
 export function wantsDownload(value: string | null): boolean {
   return value === "1" || value === "true";
+}
+
+/** Sent by the document viewer with every page request. An address opened in a tab cannot carry it. */
+export const VIEWER_HEADER = "x-document-viewer";
+
+/** 1-based page number; absent means the first page. Anything else is rejected. */
+export function parsePageNumber(value: string | null): number | null {
+  if (value === null) return 1;
+  return /^[1-9]\d{0,3}$/.test(value) ? Number(value) : null;
+}
+
+/** True for a visit (an address opened in a tab), as opposed to a script, an image tag or a download tool. */
+export function isPageVisit(headers: Pick<Headers, "get">): boolean {
+  const destination = headers.get("sec-fetch-dest");
+  return destination ? destination === "document" : (headers.get("accept") ?? "").includes("text/html");
 }
 
 /* ------------------------------------------------------------------ *

@@ -16,6 +16,7 @@ import {
   formatUtcTimestamp,
   publicFieldRows,
   reportProblemHref,
+  viewHref,
 } from "./format";
 import { Fact, StateChip, TagList } from "./parts";
 import Seal from "./Seal";
@@ -59,7 +60,7 @@ function FileBlock({ doc, code }: { doc: PublicDocument; code: string }) {
         <div className={styles.fileActions}>
           <a
             className={`${styles.act} ${styles.actPrimary}`}
-            href={fileHref(doc.id, "primary", { code })}
+            href={viewHref(doc, code)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`View ${file.filename} (${detail}, opens in a new tab)`}

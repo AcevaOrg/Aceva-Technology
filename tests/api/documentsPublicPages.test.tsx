@@ -833,6 +833,8 @@ describe("view-only files on the public pages", () => {
     expect(out).toContain("<span>View</span>");
     expect(out).not.toContain("<span>Download</span>");
     expect(out).not.toContain("download=1");
+    expect(out).not.toContain("/api/documents/");
+    expect(out).toContain('href="/documents/view/');
     expect(out).toMatch(/aria-label="View ISO\/IEC 27001:2022 \(PDF, [\d.]+ (KB|MB), opens in a new tab\)"/);
     expect(out).not.toContain("On request.");
   });
@@ -853,6 +855,8 @@ describe("view-only files on the public pages", () => {
     const openPage = html(<VerifyResult rawCode={code} outcome={result(open, "valid")} />);
     expect(viewOnlyPage).toMatch(/aria-label="View [^"]*opens in a new tab/);
     expect(viewOnlyPage).not.toMatch(/aria-label="Download /);
+    expect(viewOnlyPage).not.toContain("role=primary");
+    expect(viewOnlyPage).toContain(`?code=${code}`);
     expect(openPage).toMatch(/aria-label="Download /);
   });
 

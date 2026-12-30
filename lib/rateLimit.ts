@@ -31,6 +31,8 @@ export const RATE_LIMIT_RULES = {
   "verify-lookup": 30,
   // Public document/photo downloads.
   "documents-file": 60,
+  // Page pictures of view-only documents: one request per page, so a long report needs more room.
+  "documents-page": 240,
 } as const;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;

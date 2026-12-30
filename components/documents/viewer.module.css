@@ -1,0 +1,21 @@
+/* /documents/view/<id>: a view-only document, one sheet per page. */
+.viewer { position: relative; max-width: 980px; margin-inline: auto; padding: 128px clamp(12px, 3vw, 32px) 96px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 24px; }
+.viewer .title { margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.75rem) !important; line-height: 1.2 !important; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.note { margin: 0; font-size: 14px; color: var(--muted); }
+.pages { display: grid; gap: 20px; user-select: none; -webkit-touch-callout: none; }
+.sheet { position: relative; overflow: hidden; border-radius: 6px; background: #fff; }
+.sheet:not([data-state="ready"]) { aspect-ratio: 1 / 1.414; background: var(--charcoal); }
+.canvas { display: block; width: 100%; height: auto; }
+.sheet:not([data-state="ready"]) .canvas { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; margin: 0; padding: 24px; text-align: center; font-size: 15px; color: var(--muted); }
+.status p { margin: 0; }
+.retry { min-height: 44px; padding: 0 20px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--elevated); color: var(--ink); font: inherit; cursor: pointer; }
+.retry:hover { border-color: var(--electric); }
+.retry:focus-visible { outline: 2px solid var(--electric); outline-offset: 3px; }
+.printNote { display: none; }
+
+@media print {
+  .pages { display: none; }
+  .printNote { display: block; color: #000; }
+}

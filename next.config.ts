@@ -40,7 +40,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   // Dev-only embedded Postgres (ACEVA_LOCAL_DB=1, see lib/db.ts). Loaded by Node at runtime, never bundled.
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // PDFium draws the pages of view-only documents and reads its .wasm from its own folder, so it stays unbundled too.
+  serverExternalPackages: ["@electric-sql/pglite", "@hyzyla/pdfium"],
+  outputFileTracingIncludes: {
+    "/api/documents/*/page": ["./node_modules/@hyzyla/pdfium/dist/pdfium.wasm"],
+  },
   async headers() {
     return [
       {

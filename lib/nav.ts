@@ -26,6 +26,12 @@ export function contactRoute(situation?: string): string {
   return situation ? `${ROUTES.contact}?situation=${situation}` : ROUTES.contact;
 }
 
+/** The view-only reader for a document. `code` is needed only for records that are reachable by it (unlisted ones). */
+export function viewerRoute(id: string, code?: string | null): string {
+  const query = code ? `?code=${encodeURIComponent(code)}` : "";
+  return `${ROUTES.documents}/view/${encodeURIComponent(id)}${query}`;
+}
+
 /** Public verification URL for a code — the exact string encoded into every QR. */
 export function verifyRoute(code: string): string {
   return `${ROUTES.verify}/${encodeURIComponent(code)}`;

@@ -88,29 +88,31 @@ describe("canAccessFile: the primary file", () => {
   describe("view-only", () => {
     const viewOnly = () => record("certification", { allowDownload: false, allowView: true });
 
-    it("shows the file to a visitor, with or without the code", () => {
-      expect(decide({ record: viewOnly() })).toEqual({ allowed: true, via: "public" });
-      expect(decide({ record: viewOnly(), code: CODE })).toEqual({ allowed: true, via: "code" });
+    it("shows pictures of the pages to a visitor, with or without the code", () => {
+      expect(decide({ record: viewOnly(), asPages: true })).toEqual({ allowed: true, via: "public" });
+      expect(decide({ record: viewOnly(), asPages: true, code: CODE })).toEqual({ allowed: true, via: "code" });
     });
 
-    it("refuses the same file as a download, naming a reason of its own", () => {
-      expect(reason(decide({ record: viewOnly(), download: true }))).toBe("download_off");
-      expect(reason(decide({ record: viewOnly(), download: true, code: CODE }))).toBe("download_off");
+    it("refuses the file itself, naming a reason of its own", () => {
+      expect(reason(decide({ record: viewOnly() }))).toBe("download_off");
+      expect(reason(decide({ record: viewOnly(), code: CODE }))).toBe("download_off");
     });
 
     it("an admin may still download it", () => {
-      expect(decide({ record: viewOnly(), download: true, isAdmin: true })).toEqual({ allowed: true, via: "admin" });
+      expect(decide({ record: viewOnly(), isAdmin: true })).toEqual({ allowed: true, via: "admin" });
     });
 
     it("a download-allowed file is open to view and to download", () => {
       const open = record("certification", { allowDownload: true, allowView: false });
       expect(decide({ record: open })).toEqual({ allowed: true, via: "public" });
-      expect(decide({ record: open, download: true })).toEqual({ allowed: true, via: "public" });
+      expect(decide({ record: open, asPages: true })).toEqual({ allowed: true, via: "public" });
     });
 
     it("never lets a view-only setting open a draft, an archived or a private record", () => {
       for (const overrides of [{ status: "draft" }, { status: "archived" }, { visibility: "private" }] as const) {
-        expect(reason(decide({ record: record("certification", { allowDownload: false, allowView: true, ...overrides }) }))).toBe("hidden");
+        const hidden = record("certification", { allowDownload: false, allowView: true, ...overrides });
+        expect(reason(decide({ record: hidden }))).toBe("hidden");
+        expect(reason(decide({ record: hidden, asPages: true, code: CODE }))).toBe("hidden");
       }
     });
   });
